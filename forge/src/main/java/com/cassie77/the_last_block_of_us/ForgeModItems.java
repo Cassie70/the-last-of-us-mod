@@ -6,13 +6,8 @@ import com.cassie77.the_last_block_of_us.item.micotoxinsac.MycotoxinSacItem;
 import com.cassie77.the_last_block_of_us.item.molotov.MolotovItem;
 import com.cassie77.the_last_block_of_us.item.nailbomb.NailBombItem;
 import com.cassie77.the_last_block_of_us.item.smokebomb.SmokeBombItem;
-import com.cassie77.the_last_block_of_us.item.upgratedpipe.UpgratedPipeItem;
-import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import com.cassie77.the_last_block_of_us.item.pipe.PipeWeaponItem;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.SpawnEggItem;
-import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tiers;
 import net.minecraftforge.common.ForgeSpawnEggItem;
 import net.minecraftforge.registries.DeferredRegister;
@@ -59,13 +54,13 @@ public final class ForgeModItems {
             item -> ModItems.SMOKE_BOMB = item);
 
     public static final RegistryObject<Item> PIPE = register("pipe",
-            properties -> new SwordItem(Tiers.IRON, 2, -2.0F, properties.durability(8)),
+            properties -> new PipeWeaponItem(Tiers.IRON, 2, -2.0F, properties.durability(8)),
             item -> ModItems.PIPE = item);
     public static final RegistryObject<Item> UPGRADED_PIPE = register("upgraded_pipe",
-            properties -> new UpgratedPipeItem(properties.durability(3)),
+            properties -> new PipeWeaponItem(Tiers.IRON, 27, -3.5F, properties.durability(3)),
             item -> ModItems.UPGRADED_PIPE = item);
     public static final RegistryObject<Item> SHIV = register("shiv",
-            properties -> new SwordItem(Tiers.IRON, 17, -2.5F, properties.durability(3)),
+            properties -> new PipeWeaponItem(Tiers.IRON, 17, -2.5F, properties.durability(3)),
             item -> ModItems.SHIV = item);
 
     public static final RegistryObject<Item> CLICKER_SPAWN_EGG = register("clicker_spawn_egg",

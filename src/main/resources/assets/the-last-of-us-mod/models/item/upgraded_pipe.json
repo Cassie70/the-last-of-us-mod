@@ -1,6 +1,0 @@
-{
-  "parent": "minecraft:item/handheld",
-  "textures": {
-    "layer0": "the-last-of-us-mod:item/upgraded_pipe"
-  }
-}

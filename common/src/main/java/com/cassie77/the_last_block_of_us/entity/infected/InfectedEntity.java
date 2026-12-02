@@ -26,6 +26,7 @@ import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.monster.warden.AngerManagement;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.gameevent.DynamicGameEventListener;
@@ -196,12 +197,22 @@ public abstract class InfectedEntity extends Monster implements VibrationSystem 
                     && EntitySelector.NO_CREATIVE_OR_SPECTATOR.test(livingEntity)
                     && livingEntity.getType() != EntityType.ARMOR_STAND
                     && !(livingEntity instanceof InfectedEntity)
-                    && !livingEntity.canBreatheUnderwater()
                     && !livingEntity.isInvulnerable()
                     && !livingEntity.isDeadOrDying()
                     && this.level().getWorldBorder().isWithinBounds(livingEntity.getBoundingBox());
         }
         return false;
+    }
+
+    @Nullable
+    private Player getPlayerSource(@Nullable Entity entity) {
+        if (entity instanceof Player player) {
+            return player;
+        }
+        if (entity instanceof Projectile projectile && projectile.getOwner() instanceof Player player) {
+            return player;
+        }
+        return null;
     }
 
     @Override
@@ -273,7 +284,7 @@ public abstract class InfectedEntity extends Monster implements VibrationSystem 
     @Override
     public boolean hurt(@NotNull DamageSource source, float amount) {
         boolean bl = super.hurt(source, amount);
-        if (!this.isNoAi() && this.level() instanceof ServerLevel world) {
+        if (bl && !this.isNoAi() && this.level() instanceof ServerLevel world) {
             Entity entity = source.getEntity();
             this.increaseAngerAt(entity, InfectedAngriness.ANGRY.getThreshold() + 20);
 
@@ -289,7 +300,8 @@ public abstract class InfectedEntity extends Monster implements VibrationSystem 
                     infected.increaseAngerAt(entity, InfectedAngriness.ANGRY.getThreshold() + 10);
             }
 
-            if (this.brain.getMemory(MemoryModuleType.ATTACK_TARGET).isEmpty() && entity instanceof LivingEntity livingEntity) {
+            if (entity instanceof LivingEntity livingEntity && this.isValidTarget(livingEntity)
+                    && (livingEntity instanceof Mob || this.brain.getMemory(MemoryModuleType.ATTACK_TARGET).isEmpty())) {
                 if (source.getDirectEntity() != null || this.closerThan(livingEntity, 5.0)) {
                     this.updateAttackTarget(livingEntity);
                 }
@@ -323,8 +335,10 @@ public abstract class InfectedEntity extends Monster implements VibrationSystem 
     protected void doPush(@NotNull Entity entity) {
         if (!this.isNoAi() && !this.getBrain().hasMemoryValue(MemoryModuleType.TOUCH_COOLDOWN)) {
             this.getBrain().setMemoryWithExpiry(MemoryModuleType.TOUCH_COOLDOWN, Unit.INSTANCE, 20L);
-            this.increaseAngerAt(entity);
-            InfectedBrain.lookAtDisturbance(this, entity.blockPosition());
+            if (entity instanceof Player) {
+                this.increaseAngerAt(entity);
+                InfectedBrain.lookAtDisturbance(this, entity.blockPosition());
+            }
         }
 
         super.doPush(entity);
@@ -365,13 +379,8 @@ public abstract class InfectedEntity extends Monster implements VibrationSystem 
         @Override
         public boolean canReceiveVibration(@NotNull ServerLevel world, @NotNull BlockPos pos, @NotNull GameEvent event, @Nullable GameEvent.Context context) {
             if (!InfectedEntity.this.isNoAi() && !InfectedEntity.this.isDeadOrDying() && !InfectedEntity.this.getBrain().hasMemoryValue(MemoryModuleType.VIBRATION_COOLDOWN) && world.getWorldBorder().isWithinBounds(pos)) {
-                if (context != null) {
-                    Entity sourceEntity = context.sourceEntity();
-                    if (sourceEntity instanceof LivingEntity livingEntity) {
-                        return InfectedEntity.this.isValidTarget(livingEntity);
-                    }
-                }
-                return true;
+                Player playerSource = context == null ? null : InfectedEntity.this.getPlayerSource(context.sourceEntity());
+                return InfectedEntity.this.isValidTarget(playerSource);
             } else {
                 return false;
             }
@@ -380,6 +389,14 @@ public abstract class InfectedEntity extends Monster implements VibrationSystem 
         @Override
         public void onReceiveVibration(@NotNull ServerLevel world, @NotNull BlockPos pos, @NotNull GameEvent event, @Nullable Entity sourceEntity, @Nullable Entity entity, float distance) {
             if (!InfectedEntity.this.isDeadOrDying()) {
+                Player playerSource = InfectedEntity.this.getPlayerSource(sourceEntity);
+                if (playerSource == null) {
+                    playerSource = InfectedEntity.this.getPlayerSource(entity);
+                }
+                if (!InfectedEntity.this.isValidTarget(playerSource)) {
+                    return;
+                }
+
                 InfectedEntity.this.brain.setMemoryWithExpiry(MemoryModuleType.VIBRATION_COOLDOWN, Unit.INSTANCE, 20L);
                 world.broadcastEntityEvent(InfectedEntity.this, (byte) 61);
                 if (!InfectedEntity.this.hasPose(Pose.ROARING)) {
@@ -387,26 +404,23 @@ public abstract class InfectedEntity extends Monster implements VibrationSystem 
                 }
                 BlockPos blockPos = pos;
                 if (entity != null) {
-                    if (InfectedEntity.this.closerThan(entity, 30.0)) {
+                    if (InfectedEntity.this.closerThan(playerSource, 30.0)) {
                         if (InfectedEntity.this.getBrain().hasMemoryValue(MemoryModuleType.RECENT_PROJECTILE)) {
-                            if (InfectedEntity.this.isValidTarget(entity)) {
-                                blockPos = entity.blockPosition();
-                            }
-
-                            InfectedEntity.this.increaseAngerAt(entity);
+                            blockPos = playerSource.blockPosition();
+                            InfectedEntity.this.increaseAngerAt(playerSource);
                         } else {
-                            InfectedEntity.this.increaseAngerAt(entity, 10);
+                            InfectedEntity.this.increaseAngerAt(playerSource, 10);
                         }
                     }
 
                     InfectedEntity.this.getBrain().setMemoryWithExpiry(MemoryModuleType.RECENT_PROJECTILE, Unit.INSTANCE, 100L);
                 } else {
-                    InfectedEntity.this.increaseAngerAt(sourceEntity);
+                    InfectedEntity.this.increaseAngerAt(playerSource);
                 }
 
                 if (!InfectedEntity.this.getAngriness().isAngry()) {
                     Optional<LivingEntity> optional = InfectedEntity.this.angerManagement.getActiveEntity();
-                    if (entity != null || optional.isEmpty() || optional.get() == sourceEntity) {
+                    if (entity != null || optional.isEmpty() || optional.get() == playerSource) {
                         InfectedBrain.lookAtDisturbance(InfectedEntity.this, blockPos);
                     }
                 }

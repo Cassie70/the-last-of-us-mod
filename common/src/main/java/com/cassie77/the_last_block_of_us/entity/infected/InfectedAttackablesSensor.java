@@ -25,7 +25,7 @@ public class InfectedAttackablesSensor extends NearestLivingEntitySensor<Infecte
 
     protected void doTick(@NotNull ServerLevel serverLevel, @NotNull InfectedEntity infected) {
         super.doTick(serverLevel, infected);
-        getClosest(infected, (livingEntity) -> livingEntity.getType() == EntityType.PLAYER).or(() -> getClosest(infected, (livingEntity) -> livingEntity.getType() != EntityType.PLAYER)).ifPresentOrElse((livingEntity) -> infected.getBrain().setMemory(MemoryModuleType.NEAREST_ATTACKABLE, livingEntity), () -> infected.getBrain().eraseMemory(MemoryModuleType.NEAREST_ATTACKABLE));
+        getClosest(infected, (livingEntity) -> livingEntity.getType() == EntityType.PLAYER).ifPresentOrElse((livingEntity) -> infected.getBrain().setMemory(MemoryModuleType.NEAREST_ATTACKABLE, livingEntity), () -> infected.getBrain().eraseMemory(MemoryModuleType.NEAREST_ATTACKABLE));
     }
 
     private static Optional<LivingEntity> getClosest(InfectedEntity infected, Predicate<LivingEntity> predicate) {

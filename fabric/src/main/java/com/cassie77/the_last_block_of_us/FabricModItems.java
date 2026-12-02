@@ -6,7 +6,7 @@ import com.cassie77.the_last_block_of_us.item.micotoxinsac.MycotoxinSacItem;
 import com.cassie77.the_last_block_of_us.item.molotov.MolotovItem;
 import com.cassie77.the_last_block_of_us.item.nailbomb.NailBombItem;
 import com.cassie77.the_last_block_of_us.item.smokebomb.SmokeBombItem;
-import com.cassie77.the_last_block_of_us.item.upgratedpipe.UpgratedPipeItem;
+import com.cassie77.the_last_block_of_us.item.pipe.PipeWeaponItem;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -14,7 +14,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.SpawnEggItem;
-import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tiers;
 
 
@@ -57,9 +56,9 @@ public class FabricModItems {
         ModItems.MYCOTOXIN_SAC = register("mycotoxin_sac", MycotoxinSacItem::new);
         ModItems.SMOKE_BOMB = register("smoke_bomb", SmokeBombItem::new);
 
-        ModItems.PIPE = register("pipe", properties -> new SwordItem(Tiers.IRON, 2, -2.0F, properties.durability(8)));
-        ModItems.UPGRADED_PIPE = register("upgraded_pipe", properties -> new UpgratedPipeItem(properties.durability(3)));
-        ModItems.SHIV = register("shiv", properties -> new SwordItem(Tiers.IRON, 17, -2.5F, properties.durability(3)));
+        ModItems.PIPE = register("pipe", properties -> new PipeWeaponItem(Tiers.IRON, 2, -2.0F, properties.durability(8)));
+        ModItems.UPGRADED_PIPE = register("upgraded_pipe", properties -> new PipeWeaponItem(Tiers.IRON, 27, -3.5F, properties.durability(3)));
+        ModItems.SHIV = register("shiv", properties -> new PipeWeaponItem(Tiers.IRON, 17, -2.5F, properties.durability(3)));
 
         ModItems.CLICKER_SPAWN_EGG = register("clicker_spawn_egg", properties -> new SpawnEggItem(ModEntities.CLICKER, 0xFFFFFF, 0xFFFFFF, properties));
         ModItems.BLOATER_SPAWN_EGG = register("bloater_spawn_egg", properties -> new SpawnEggItem(ModEntities.BLOATER, 0xFFFFFF, 0xFFFFFF, properties));
