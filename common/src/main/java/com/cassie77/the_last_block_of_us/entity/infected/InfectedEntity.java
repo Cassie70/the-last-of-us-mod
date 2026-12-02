@@ -1,12 +1,9 @@
 package com.cassie77.the_last_block_of_us.entity.infected;
 
 import com.cassie77.the_last_block_of_us.ModEffects;
-import com.cassie77.the_last_block_of_us.ModEntities;
-import com.cassie77.the_last_block_of_us.entity.bloater.BloaterEntity;
 import com.google.common.annotations.VisibleForTesting;
 import com.mojang.serialization.Dynamic;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.protocol.game.DebugPackets;
@@ -16,7 +13,6 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.tags.GameEventTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Unit;
@@ -78,16 +74,9 @@ public abstract class InfectedEntity extends Monster implements VibrationSystem 
     protected BehaviorControl<? super InfectedEntity> getAdditionalFightTask() {
         return null;
     }
-
-    /**
-     * Whether this infected fights with the default melee attack and walk-towards-target
-     * behaviours. Mobs with a custom fight task (for example the Shambler) can disable
-     * them and drive their own movement.
-     */
     protected boolean usesMeleeCombat() {
         return true;
     }
-    
 
     @Override
     public boolean checkSpawnObstruction(@NotNull LevelReader world) {
@@ -206,9 +195,7 @@ public abstract class InfectedEntity extends Monster implements VibrationSystem 
             return this.level() == entity.level()
                     && EntitySelector.NO_CREATIVE_OR_SPECTATOR.test(livingEntity)
                     && livingEntity.getType() != EntityType.ARMOR_STAND
-                    && livingEntity.getType() != ModEntities.CLICKER
-                    && livingEntity.getType() != ModEntities.BLOATER
-                    && livingEntity.getType() != ModEntities.SHAMBLER
+                    && !(livingEntity instanceof InfectedEntity)
                     && !livingEntity.canBreatheUnderwater()
                     && !livingEntity.isInvulnerable()
                     && !livingEntity.isDeadOrDying()
@@ -256,9 +243,9 @@ public abstract class InfectedEntity extends Monster implements VibrationSystem 
     @VisibleForTesting
     public void increaseAngerAt(@Nullable Entity entity, int amount) {
         if (!this.isNoAi() && this.isValidTarget(entity)) {
-            boolean bl = !(this.getTarget() instanceof Player);
+            boolean isNotTargetingPlayer = !(this.getTarget() instanceof Player);
             int i = this.angerManagement.increaseAnger(entity, amount);
-            if (entity instanceof Player && bl && InfectedAngriness.getForAnger(i).isAngry()) {
+            if (entity instanceof Player && isNotTargetingPlayer && InfectedAngriness.getForAnger(i).isAngry()) {
                 this.getBrain().eraseMemory(MemoryModuleType.ATTACK_TARGET);
             }
         }
@@ -292,23 +279,14 @@ public abstract class InfectedEntity extends Monster implements VibrationSystem 
 
             if (entity != null) {
                 double radius = this.getInfectedCallingDistance();
-                List<InfectedEntity> nearbyClickers = world.getEntitiesOfClass(
+                List<InfectedEntity> nearbyInfects = world.getEntitiesOfClass(
                         InfectedEntity.class,
                         this.getBoundingBox().inflate(radius),
                         e -> e != this && e.isAlive() && !e.isNoAi()
                 );
 
-                List<BloaterEntity> nearbyBloaters = world.getEntitiesOfClass(
-                        BloaterEntity.class,
-                        this.getBoundingBox().inflate(radius),
-                        e -> e.isAlive() && !e.isNoAi()
-                );
-
-                for (InfectedEntity clicker : nearbyClickers)
-                    clicker.increaseAngerAt(entity, InfectedAngriness.ANGRY.getThreshold() + 10);
-
-                for (BloaterEntity bloater : nearbyBloaters)
-                    bloater.increaseAngerAt(entity, InfectedAngriness.ANGRY.getThreshold() + 10);
+                for (InfectedEntity infected : nearbyInfects)
+                    infected.increaseAngerAt(entity, InfectedAngriness.ANGRY.getThreshold() + 10);
             }
 
             if (this.brain.getMemory(MemoryModuleType.ATTACK_TARGET).isEmpty() && entity instanceof LivingEntity livingEntity) {
